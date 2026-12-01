@@ -901,7 +901,7 @@
   "AUTOPAY_ACTION_CHECK_BALANCE": "💰 Your current balance: {balance}",
   "AUTOPAY_ACTION_ENABLE": "💡 Enable autopay or renew your subscription manually",
   "AUTOPAY_ACTION_RENEW": "💡 Renew your subscription manually",
-  "AUTOPAY_SUCCESS": "\n✅ <b>Autopay completed</b>\n\nYour subscription was automatically renewed for {days} days.\nCharged from balance: {amount}\n",
+  "AUTOPAY_SUCCESS": "\n✅ <b>Autopay completed</b>\n\nYour subscription was renewed for {period}.\nCharged from balance: {amount}\nBalance left: {balance}\n",
   "AUTOPAY_TOGGLE_SUCCESS": "✅ Autopay {status}!",
   "RECURRENT_TOPUP_SUCCESS": "✅ <b>Auto-payment completed</b>\n\nBalance topped up by {amount} for subscription renewal.",
   "RECURRENT_TOPUP_FAILED": "❌ <b>Auto-payment failed</b>\n\nCould not charge {amount} from any saved card for subscription renewal.\n\nPlease top up your balance manually to avoid service interruption.",

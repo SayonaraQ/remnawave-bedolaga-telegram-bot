@@ -7,7 +7,20 @@ crud.subscription → payment.* → monitoring_service (CodeQL py/cyclic-import)
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+import structlog
+
 from app.config import settings
+
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.database.models import Subscription, Tariff, User
+
+logger = structlog.get_logger(__name__)
 
 
 def resolve_autopay_period_candidate(candidate, tariff) -> int | None:
@@ -46,3 +59,49 @@ def resolve_autopay_period_candidate(candidate, tariff) -> int | None:
     if not available_periods or candidate not in available_periods:
         return None
     return candidate
+
+
+@dataclass(frozen=True)
+class AutopayFallback:
+    period_days: int | None
+    price_kopeks: int | None
+    minimum_kopeks: int
+
+
+async def pick_affordable_autopay_period(
+    db: AsyncSession,
+    subscription: Subscription,
+    user: User,
+    tariff: Tariff,
+    chosen_period: int,
+    chosen_price_kopeks: int,
+    balance_kopeks: int,
+) -> AutopayFallback:
+    """Find the longest affordable shorter period and the lowest renewal price."""
+    from app.services.pricing_engine import pricing_engine
+
+    period_days = None
+    price_kopeks = None
+    minimum_kopeks = chosen_price_kopeks
+    for candidate in tariff.get_available_periods():
+        if candidate >= chosen_period or not tariff.has_configured_price_for_period(candidate):
+            continue
+
+        try:
+            pricing = await pricing_engine.calculate_renewal_price(db, subscription, candidate, user=user)
+            candidate_price = pricing.final_total
+        except Exception as error:
+            logger.warning(
+                'Не удалось рассчитать стоимость автопродления на более короткий срок',
+                subscription_id=subscription.id,
+                period_days=candidate,
+                error=str(error),
+            )
+            continue
+
+        minimum_kopeks = min(minimum_kopeks, candidate_price)
+        if candidate_price <= balance_kopeks and (period_days is None or candidate > period_days):
+            period_days = candidate
+            price_kopeks = candidate_price
+
+    return AutopayFallback(period_days, price_kopeks, minimum_kopeks)

@@ -423,7 +423,7 @@
   Функции: нет
 - `app/cabinet/routes/subscription_modules/autopay.py` — Python-модуль
   Классы: нет
-  Функции: `update_autopay` — Update autopay settings.
+  Функции: `update_autopay` — Update autopay settings., `update_autopay_period` — Update the period used by autopay.
 - `app/cabinet/routes/subscription_modules/cashera_recurrent.py` — Python-модуль
   Классы: нет
   Функции: `enable_cashera_recurrent` — Включает автопродление Cashera для выбранной подписки., `purchase_with_cashera_recurrent` — Оформление подписки на тариф оплатой привязкой Cashera., `get_cashera_recurrent` — Текущее состояние автопродления Cashera для подписки., `cancel_cashera_recurrent` — Отменяет автопродление Cashera (best-effort)., `preview_cashera_recurrent_purchase`
@@ -548,7 +548,7 @@
   Классы: `PromoGroupInfo`, `ServerListItem`, `ServerListResponse`, `ServerDetailResponse`, `ServerUpdateRequest`, `ServerToggleResponse`, `ServerTrialToggleResponse`, `ServerStatsResponse`, `ServerSyncResponse`, `ServerSyncRequest`
   Функции: нет
 - `app/cabinet/schemas/subscription.py` — Python-модуль
-  Классы: `ServerInfo`, `TrafficPurchaseInfo`, `TrafficAccountingData`, `SubscriptionData`, `SubscriptionStatusResponse`, `RenewalOptionResponse`, `RenewalRequest`, `TrafficPackageResponse`, `TrafficPurchaseRequest`, `DevicePurchaseRequest`, `AutopayUpdateRequest`, `TrialActivateRequest`, `TrialInfoResponse`, `PurchaseSelectionRequest`, `PurchasePreviewRequest`, `TariffPurchasePreviewRequest`, `TariffPurchaseRequest`, `TariffCheckoutRequest` (1 методов)
+  Классы: `ServerInfo`, `TrafficPurchaseInfo`, `TrafficAccountingData`, `SubscriptionData`, `SubscriptionStatusResponse`, `RenewalOptionResponse`, `RenewalRequest`, `TrafficPackageResponse`, `TrafficPurchaseRequest`, `DevicePurchaseRequest`, `AutopayUpdateRequest`, `AutopayPeriodUpdateRequest`, `TrialActivateRequest`, `TrialInfoResponse`, `PurchaseSelectionRequest`, `PurchasePreviewRequest`, `TariffPurchasePreviewRequest`, `TariffPurchaseRequest`, `TariffCheckoutRequest` (1 методов)
   Функции: нет
 - `app/cabinet/schemas/tariffs.py` — Python-модуль
   Классы: `PeriodPrice` (1 методов), `ServerTrafficLimit`, `ServerInfo`, `PromoGroupInfo`, `TariffListItem`, `TariffListResponse`, `TariffDetailResponse`, `ExternalSquadInfoResponse`, `TariffCreateRequest` (1 методов), `TariffUpdateRequest` (1 методов), `TariffSortOrderRequest`, `TariffToggleResponse`, `TariffTrialResponse`, `TariffStatsResponse`, `SyncSquadsResponse`
@@ -1505,8 +1505,8 @@
   Классы: нет
   Функции: `lock_autopay_target` — Hold User then Subscription until caller commits the whole renewal.
 - `app/services/autopay_period.py` — Python-модуль
-  Классы: нет
-  Функции: `resolve_autopay_period_candidate` — Return ``candidate`` only if it is a valid renewal period for ``tariff``.
+  Классы: `AutopayFallback`
+  Функции: `resolve_autopay_period_candidate` — Return ``candidate`` only if it is a valid renewal period for ``tariff``., `pick_affordable_autopay_period` — Find the longest affordable shorter period and the lowest renewal price.
 - `app/services/backup_service.py` — Python-модуль
   Классы: `BackupMetadata`, `BackupSettings`, `BackupService` (54 методов)
   Функции: нет
@@ -3663,6 +3663,9 @@
 - `tests/cabinet/test_autopay_cancels_sbp.py` — Python-модуль
   Классы: нет
   Функции: `test_enable_autopay_cancels_active_sbp_recurring`, `test_disable_autopay_does_not_cancel_sbp` — Disabling balance-autopay must NOT touch SBP — only the enable path, `test_enable_autopay_rejected_for_trial_does_not_cancel_sbp` — A rejected enable (trial subscription -> 400) must not fire the, `no_cispay_binding_in_legacy_unit_scenarios` — These scenarios have no CisPay consent; live-agreement guards use real PostgreSQL tests.
+- `tests/cabinet/test_autopay_period_endpoint.py` — Python-модуль
+  Классы: нет
+  Функции: `autopay_context`, `test_update_autopay_period_preserves_autopay_enabled`, `test_update_autopay_period_rejects_invalid_requests`
 - `tests/cabinet/test_balance_topup_provider_contract.py` — Python-модуль
   Классы: нет
   Функции: `anyio_backend`, `checkout`, `test_yookassa_one_ruble_uses_provider_minimum_and_cabinet_return`, `test_lower_schema_bound_does_not_bypass_provider_minimum`, `test_nonpositive_topup_remains_invalid`, `test_unavailable_method_rejected_before_payment_creation`, `test_antilopay_cabinet_creates_checkout_with_user_and_return_url`, `test_antilopay_unrecognized_submethod_is_rejected`, `test_antilopay_latest_and_details_respect_ownership`, `test_antilopay_disabled_after_listing_remains_unavailable`, `test_antilopay_provider_error_does_not_return_checkout`, `test_antilopay_respects_effective_database_options`, `test_antilopay_checkout_accepts_payment_contact`
@@ -5357,6 +5360,9 @@
 - `tests/services/test_autopay_period.py` — Python-модуль
   Классы: нет
   Функции: `test_resolve_autopay_period_candidate_with_tariff`, `test_resolve_autopay_period_candidate_falls_back_to_global_when_tariff_has_no_periods` — When the tariff has no priced periods, validation falls back to the global allowlist, `test_resolve_autopay_period_candidate_falls_back_to_global_when_no_tariff` — Classic-mode (no tariff) subscriptions still need bounded periods — the global, `test_resolve_autopay_period_candidate_rejects_when_both_allowlists_empty` — Fail-closed: with no allowlist available anywhere, ANY candidate is rejected and the, `test_resolve_autopay_period_candidate_swallows_broken_tariff` — A tariff whose ``get_available_periods`` raises (corrupted period_prices, ORM lazy-load, `test_update_subscription_autopay_sentinel_does_not_touch_period_when_omitted` — Legacy callers (autopay.py:154, autopay.py:188, miniapp.py:3733) invoke with positional, `test_update_subscription_autopay_explicit_none_clears_period` — When the user clicks "По умолчанию" in the period picker, the handler passes, `test_update_subscription_autopay_explicit_int_sets_period`, `test_update_subscription_autopay_enable_cancels_sbp_recurring` — Взаимоисключение движков продления ЦЕНТРАЛИЗОВАНО в CRUD: включение, `test_update_subscription_autopay_disable_does_not_touch_sbp` — Выключение balance-autopay НЕ должно трогать СБП-автопродление —, `test_autopay_period_unset_sentinel_is_module_private` — The sentinel must stay a private object — exporting it would tempt callers to, `test_set_autopay_period_default_suffix_clears_override` — Suffix `default` → clear the per-subscription override (passes period_days=None)., `test_set_autopay_period_valid_int_writes_period` — Suffix matching a valid tariff period → write it to the subscription., `test_set_autopay_period_invalid_int_alerts_without_writing` — Suffix matching an integer NOT in the tariff allowlist → alert the user and do NOT
+- `tests/services/test_autopay_period_fallback.py` — Python-модуль
+  Классы: нет
+  Функции: `test_autopay_renews_for_affordable_period`, `test_fallback_skips_a_candidate_whose_pricing_raises`, `test_fallback_skips_unpriced_period_and_keeps_free_period`, `test_fallback_minimum_includes_the_chosen_period`
 - `tests/services/test_backup_covers_all_payments.py` — Python-модуль
   Классы: нет
   Функции: `test_every_payment_table_is_exported`, `test_export_list_has_no_phantom_payment_tables` — Обратная сторона: модель в списке, а таблицы уже нет., `test_payment_table_is_cleared_on_restore` — Восстановление «с заменой» должно чистить и таблицы платежей.
@@ -5680,7 +5686,7 @@
   Функции: `test_grace_opened_while_monitoring_walked_its_list_is_not_imported`, `test_renewal_that_landed_while_monitoring_walked_its_list_is_not_expired` — Тот же устаревший список: подписку уже продлили — гасить её нельзя., `test_expiry_does_not_overwrite_a_renewal_committed_right_before_it` — Последнее окно: продление записано уже после перечитывания, но до гашения., `test_expiry_still_expires_a_subscription_that_is_due`, `test_grace_closed_early_between_snapshot_and_reread_is_not_imported` — Ревью 2026-09-15: снимок панели — ещё оверлей, а к перечитыванию грейс уже закрыт досрочно., `test_one_broken_subscription_does_not_stop_the_whole_pass` — Ревью: сбой на одной подписке (удалили во время прохода) прерывал гашение всех остальных.
 - `tests/services/test_monitoring_notice_localization.py` — Python-модуль
   Классы: нет
-  Функции: `test_monitoring_recipient_text_escapes_tariff_and_keeps_actions`
+  Функции: `test_monitoring_recipient_text_escapes_tariff_and_keeps_actions`, `test_autopay_success_shows_months_amount_and_remaining_balance`, `test_autopay_success_supports_legacy_days_placeholder`
 - `tests/services/test_monitoring_notification_switches.py` — Python-модуль
   Классы: нет
   Функции: `test_global_switch_stops_monitoring_notification_queries`, `test_expiration_state_updates_even_when_notifications_are_disabled`

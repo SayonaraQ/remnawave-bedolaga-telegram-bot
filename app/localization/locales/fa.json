@@ -920,7 +920,7 @@
   "AUTOPAY_ACTION_CHECK_BALANCE": "💰 موجودی فعلی شما: {balance}",
   "AUTOPAY_ACTION_ENABLE": "💡 پرداخت خودکار را فعال کنید یا اشتراک را دستی تمدید کنید",
   "AUTOPAY_ACTION_RENEW": "💡 اشتراک را دستی تمدید کنید",
-  "AUTOPAY_SUCCESS": "\n✅ <b>پرداخت خودکار انجام شد</b>\n\nاشتراک {days} روز تمدید شد.\nکسر: {amount}\n",
+  "AUTOPAY_SUCCESS": "\n✅ <b>پرداخت خودکار انجام شد</b>\n\nاشتراک به مدت {period} تمدید شد.\nکسر از موجودی: {amount}\nموجودی باقی‌مانده: {balance}\n",
   "AUTOPAY_TOGGLE_SUCCESS": "✅ پرداخت خودکار {status}!",
   "RECURRENT_TOPUP_SUCCESS": "✅ <b>پرداخت خودکار انجام شد</b>\n\nموجودی به مبلغ {amount} برای تمدید اشتراک شارژ شد.",
   "RECURRENT_TOPUP_FAILED": "❌ <b>پرداخت خودکار ناموفق بود</b>\n\nامکان کسر {amount} از هیچ کارت ذخیره شده‌ای برای تمدید اشتراک وجود نداشت.\n\nلطفاً موجودی را به صورت دستی شارژ کنید.",

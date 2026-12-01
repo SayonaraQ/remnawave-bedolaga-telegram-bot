@@ -58,7 +58,7 @@ from app.external.remnawave_api import (
 )
 from app.localization.texts import get_texts
 from app.services.autopay_guard import lock_autopay_target
-from app.services.autopay_period import resolve_autopay_period_candidate
+from app.services.autopay_period import pick_affordable_autopay_period, resolve_autopay_period_candidate
 from app.services.grace_access_runtime import update_panel_user_grace_safe
 from app.services.notification_delivery_service import (
     NotificationType,
@@ -83,6 +83,7 @@ from app.utils.cache import cache
 from app.utils.formatters import format_username_link
 from app.utils.message_patch import caption_exceeds_telegram_limit
 from app.utils.miniapp_buttons import build_miniapp_or_callback_button, build_subscription_extend_button
+from app.utils.pricing_utils import format_period_description
 from app.utils.promo_offer import get_user_active_promo_discount_percent
 from app.utils.rich_notify import try_send_rich_notification
 from app.utils.subscription_time import ends_within_days
@@ -1925,6 +1926,23 @@ class MonitoringService:
                     # calculate_renewal_price уже включает promo_group + promo_offer скидки.
                     # Не применяем promo_offer повторно — только consume-им при успешной оплате.
                     charge_amount = renewal_cost
+                    minimum_kopeks = charge_amount
+                    if tariff is not None and user.balance_kopeks < charge_amount:
+                        fallback = await pick_affordable_autopay_period(
+                            db, subscription, user, tariff, autopay_period, charge_amount, user.balance_kopeks
+                        )
+                        minimum_kopeks = fallback.minimum_kopeks
+                        if fallback.period_days is not None and fallback.price_kopeks is not None:
+                            logger.info(
+                                'Автопродление: на выбранный срок не хватает, продлеваем на более короткий',
+                                subscription_id=subscription.id,
+                                chosen_period=autopay_period,
+                                fallback_period=fallback.period_days,
+                                balance_kopeks=user.balance_kopeks,
+                            )
+                            autopay_period = fallback.period_days
+                            charge_amount = fallback.price_kopeks
+
                     promo_discount_percent = get_user_active_promo_discount_percent(user)
 
                     autopay_key = f'autopay_{user.id}_{subscription.id}'
@@ -2073,7 +2091,7 @@ class MonitoringService:
                             )
                     else:
                         failed_count += 1
-                        await self._maybe_notify_autopay_failure(user, charge_amount, subscription, current_time)
+                        await self._maybe_notify_autopay_failure(user, minimum_kopeks, subscription, current_time)
                         logger.warning(
                             '💳 Недостаточно средств для автопродления у пользователя',
                             user_identifier=user_identifier,
@@ -2638,7 +2656,12 @@ class MonitoringService:
                 and subscription.tariff
             ):
                 tariff_label = f' «{html.escape(subscription.tariff.name)}»'
-            message = texts.AUTOPAY_SUCCESS.format(days=days, amount=settings.format_price(amount))
+            message = texts.AUTOPAY_SUCCESS.format(
+                days=days,
+                period=format_period_description(days, user.language),
+                amount=settings.format_price(amount),
+                balance=settings.format_price(user.balance_kopeks),
+            )
             if tariff_label:
                 message += texts.t('MONITOR_TARIFF_LINE', '').format(tariff_label=tariff_label)
             await self._send_message_with_logo(

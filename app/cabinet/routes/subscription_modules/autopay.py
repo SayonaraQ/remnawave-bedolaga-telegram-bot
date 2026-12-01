@@ -1,18 +1,23 @@
-"""Autopay settings endpoint.
+"""Autopay settings endpoints.
 
 PATCH /subscription/autopay
+PATCH /subscription/autopay/period
 """
 
 from __future__ import annotations
+
+from datetime import UTC, datetime
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.database.models import User
+from app.services.autopay_period import resolve_autopay_period_candidate
 
 from ...dependencies import get_cabinet_db, get_current_cabinet_user
-from ...schemas.subscription import AutopayUpdateRequest
+from ...schemas.subscription import AutopayPeriodUpdateRequest, AutopayUpdateRequest
 
 
 logger = structlog.get_logger(__name__)
@@ -47,8 +52,6 @@ async def update_autopay(
             await db.rollback()
             raise HTTPException(status_code=409, detail=str(error)) from None
         # Classic subscriptions cannot use autopay when tariff mode is enabled
-        from app.config import settings
-
         if settings.is_tariffs_mode() and not subscription.tariff_id:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -98,3 +101,55 @@ async def update_autopay(
         'autopay_enabled': subscription.autopay_enabled,
         'autopay_days_before': subscription.autopay_days_before,
     }
+
+
+@router.patch('/autopay/period')
+async def update_autopay_period(
+    request: AutopayPeriodUpdateRequest,
+    user: User = Depends(get_current_cabinet_user),
+    db: AsyncSession = Depends(get_cabinet_db),
+    subscription_id: int | None = Query(None, description='Subscription ID for multi-tariff'),
+):
+    """Update the period used by autopay."""
+    from .helpers import resolve_subscription
+
+    subscription = await resolve_subscription(db, user, subscription_id)
+    if not subscription:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='No subscription found')
+
+    if getattr(user, 'restriction_subscription', False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='Subscription renewal is restricted for this account',
+        )
+
+    if subscription.is_trial is not False:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='Autopay is not available for trial subscriptions',
+        )
+
+    if settings.is_tariffs_mode() and not subscription.tariff_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='Autopay is not available for classic subscriptions. Please purchase a tariff.',
+        )
+
+    await db.refresh(subscription, ['tariff'])
+    if subscription.tariff and getattr(subscription.tariff, 'is_daily', False):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='Autopay is not available for daily subscriptions',
+        )
+
+    period = resolve_autopay_period_candidate(request.period_days, subscription.tariff)
+    if period is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='Period is not available for this subscription',
+        )
+
+    subscription.autopay_period_days = period
+    subscription.updated_at = datetime.now(UTC)
+    await db.commit()
+    return {'autopay_period_days': period, 'autopay_enabled': subscription.autopay_enabled}

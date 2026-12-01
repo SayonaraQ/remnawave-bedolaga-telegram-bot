@@ -841,7 +841,7 @@
   "AUTOPAY_ACTION_CHECK_BALANCE": "💰 您当前的余额：{balance}",
   "AUTOPAY_ACTION_ENABLE": "💡 请启用自动支付或手动续订",
   "AUTOPAY_ACTION_RENEW": "💡 请手动续订",
-  "AUTOPAY_SUCCESS": "\n✅<b>自动支付成功</b>\n\n您的订阅已自动延长{days}天。\n已从余额扣除：{amount}\n",
+  "AUTOPAY_SUCCESS": "\n✅<b>自动支付成功</b>\n\n您的订阅已续期 {period}。\n已从余额扣除：{amount}\n剩余余额：{balance}\n",
   "AUTOPAY_TOGGLE_SUCCESS": "✅自动支付{status}！",
   "RECURRENT_TOPUP_SUCCESS": "✅ <b>自动扣款成功</b>\n\n余额已充值{amount}，用于续订订阅。",
   "RECURRENT_TOPUP_FAILED": "❌ <b>自动扣款失败</b>\n\n无法从任何已保存的银行卡中扣除{amount}以续订订阅。\n\n请手动充值余额以避免服务中断。",
