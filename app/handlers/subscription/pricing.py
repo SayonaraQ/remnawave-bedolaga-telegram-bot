@@ -441,7 +441,7 @@ async def get_subscription_info_text(subscription, texts, db_user, db: AsyncSess
     if subscription_url and not settings.should_hide_subscription_link():
         info_text += texts.t(
             'SUBSCRIPTION_UI_IMPORT_LINK',
-            '\n\n🔗 <b>Ваша ссылка для импорта в VPN приложениe:</b>\n<code>{link}</code>',
+            '\n\n🔗 <b>Ваша ссылка для импорта в приложение:</b>\n<code>{link}</code>',
         ).format(link=html.escape(subscription_url))
 
     return info_text

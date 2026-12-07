@@ -1616,7 +1616,7 @@ class PaymentService(
 
             try:
                 invoice_url = await self.bot.create_invoice_link(
-                    title='Подарочная подписка VPN',
+                    title='Подарочная подписка',
                     description=f'{description} ({stars_amount} ⭐)',
                     payload=payload,
                     provider_token='',
