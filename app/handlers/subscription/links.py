@@ -347,7 +347,7 @@ async def handle_open_subscription_link(
                 ),
                 texts.t(
                     'SUBSCRIPTION_LINK_STEP2',
-                    '2. Откройте приложение для подключения',
+                    '2. Откройте приложение для ускорения',
                 ),
                 texts.t(
                     'SUBSCRIPTION_LINK_STEP3',
