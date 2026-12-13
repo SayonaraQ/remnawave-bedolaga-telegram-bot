@@ -169,6 +169,9 @@ async def test_rollback_failure_also_logs_scalar_identity(postgres_database, mon
     async with postgres_session(postgres_database, TABLES) as db:
         user, transaction = await _seed(db, paid=True)
         errors = _fail_event_flush(monkeypatch)
+        # The event alone fails under a SAVEPOINT and needs no rollback; only a
+        # transaction that cannot commit reaches it. Stage such a caller row.
+        db.add(Transaction(user_id=user.id, type=None, amount_kopeks=1))
         rollback = db.rollback
         monkeypatch.setattr(db, 'rollback', AsyncMock(side_effect=RuntimeError('masked-rollback-error')))
         service = notifications.AdminNotificationService(MagicMock())
@@ -183,6 +186,6 @@ async def test_rollback_failure_also_logs_scalar_identity(postgres_database, mon
         )
 
         assert recorded is False
-        assert [kind for _, kind, _ in errors] == ['IntegrityError', 'RuntimeError']
+        assert [kind for _, kind, _ in errors] == ['IntegrityError', 'PendingRollbackError', 'RuntimeError']
         assert all(details['user_id'] == 1 for _, _, details in errors)
         await rollback()

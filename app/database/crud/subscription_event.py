@@ -8,7 +8,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.database.models import SubscriptionEvent
+from app.database.models import SubscriptionEvent, User
 
 
 async def create_subscription_event(
@@ -23,7 +23,14 @@ async def create_subscription_event(
     message: str | None = None,
     occurred_at: datetime | None = None,
     extra: dict[str, Any] | None = None,
+    commit: bool = True,
 ) -> SubscriptionEvent:
+    # The INSERT's FK checks fire in constraint creation order: on the migrated
+    # schema the subscription row is locked (KEY SHARE) before the user row.
+    # The accounting lease of the panel webhook locks User, then Subscription
+    # (lock_accounting_subscription), so a renewal event racing the panel's
+    # user.modified echo deadlocked. Lock the user row first, in the same order.
+    await db.execute(select(User.id).where(User.id == user_id).with_for_update(read=True, key_share=True))
     event = SubscriptionEvent(
         user_id=user_id,
         event_type=event_type,
@@ -36,6 +43,9 @@ async def create_subscription_event(
         extra=extra or None,
     )
     db.add(event)
+    if not commit:
+        await db.flush()
+        return event
     await db.commit()
     await db.refresh(event)
     return event

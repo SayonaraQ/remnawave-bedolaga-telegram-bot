@@ -4528,6 +4528,9 @@
 - `tests/database/test_subscription_deletion_identity_postgres.py` — Python-модуль
   Классы: нет
   Функции: `panel`, `subscription`, `seed`, `test_deletion_spares_referenced_identity`, `test_shared_short_identity_survives_legacy_or_foreign_reference`, `test_unavailable_identity_lookup_spares_possible_sibling`, `test_foreign_owner_numeric_identity_is_not_deleted`, `test_single_tariff_checks_short_uuid_of_actual_panel_target`, `test_open_grace_rejects_delete_without_panel_changes`, `test_cabinet_rejects_unowned_or_live_subscription`, `test_concurrent_delete_reaches_panel_once`
+- `tests/database/test_subscription_event_lock_order_postgres.py` — Python-модуль
+  Классы: нет
+  Функции: `test_event_insert_takes_user_lock_before_subscription`, `test_failed_renewal_event_keeps_caller_objects_and_sends_notice`, `test_event_failure_still_commits_callers_pending_state` — The event is optional: losing it must not lose what the caller staged., `test_successful_event_commits_event_with_callers_state`, `test_broken_caller_transaction_rolls_back_and_reloads_objects` — A failure outside the SAVEPOINT still rolls back; passed objects come back loaded.
 - `tests/database/test_subscription_link_refresh_postgres.py` — Python-модуль
   Классы: нет
   Функции: `test_url_refresh_invalidates_only_its_stale_crypto`, `test_cabinet_regenerates_crypto_for_the_changed_url`

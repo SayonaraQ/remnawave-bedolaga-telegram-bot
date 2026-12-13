@@ -300,23 +300,33 @@ class AdminNotificationService:
         extra: dict[str, Any] | None = None,
         occurred_at: datetime | None = None,
     ) -> bool:
-        """Persist an event; False means callers must reload ORM data after rollback."""
+        """Persist an event and commit the caller's transaction with it.
+
+        The event is written under a SAVEPOINT. When only the event fails
+        (deadlock, constraint), the SAVEPOINT is rolled back: the caller's ORM
+        objects stay loaded and the rest of the transaction is committed as on
+        success. A transaction that cannot be committed is rolled back, and the
+        passed objects are reloaded. False means the event was not stored.
+        """
 
         user_id = user.id
+        recorded = False
         try:
-            await create_subscription_event(
-                db,
-                user_id=user_id,
-                event_type=event_type,
-                subscription_id=subscription.id if subscription else None,
-                transaction_id=transaction.id if transaction else None,
-                amount_kopeks=amount_kopeks,
-                currency=None,
-                message=message,
-                occurred_at=occurred_at,
-                extra=extra or None,
-            )
-            return True
+            async with db.begin_nested():
+                await create_subscription_event(
+                    db,
+                    user_id=user_id,
+                    event_type=event_type,
+                    subscription_id=subscription.id if subscription else None,
+                    transaction_id=transaction.id if transaction else None,
+                    amount_kopeks=amount_kopeks,
+                    currency=None,
+                    message=message,
+                    occurred_at=occurred_at,
+                    extra=extra or None,
+                    commit=False,
+                )
+            recorded = True
         except Exception:
             logger.error(
                 'Не удалось сохранить событие подписки для пользователя',
@@ -325,15 +335,40 @@ class AdminNotificationService:
                 exc_info=True,
             )
 
+        try:
+            await db.commit()
+            return recorded
+        except Exception:
+            logger.error(
+                'Не удалось зафиксировать транзакцию события подписки пользователя',
+                event_type=event_type,
+                user_id=user_id,
+                exc_info=True,
+            )
+
+        try:
+            await db.rollback()
+        except Exception:
+            logger.error(
+                'Не удалось выполнить rollback после ошибки события подписки пользователя',
+                user_id=user_id,
+                exc_info=True,
+            )
+            return False
+        # Rollback expires every object of the session; callers keep using these.
+        for obj in (user, subscription, transaction):
+            if obj is None:
+                continue
             try:
-                await db.rollback()
+                await db.refresh(obj)
             except Exception:
-                logger.error(
-                    'Не удалось выполнить rollback после ошибки события подписки пользователя',
+                logger.warning(
+                    'Не удалось перечитать объект после отката события подписки',
                     user_id=user_id,
+                    model=type(obj).__name__,
                     exc_info=True,
                 )
-            return False
+        return False
 
     def _format_promo_group_discounts(self, promo_group: PromoGroup, texts: Texts | None = None) -> list[str]:
         texts = texts or get_texts(settings.DEFAULT_LANGUAGE)
