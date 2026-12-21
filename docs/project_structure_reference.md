@@ -6630,6 +6630,9 @@
 - `tests/webserver/test_mulenpay_webhook.py` — Python-модуль
   Классы: `DummyBot`
   Функции: `mulenpay_settings`, `test_verify_accepts_valid_body_sign`, `test_verify_rejects_wrong_sign`, `test_verify_rejects_missing_sign_field`, `test_verify_rejects_tampered_amount`, `test_verify_rejects_when_secret_not_configured`, `test_verify_rejects_non_json_body`, `test_verify_rejects_json_array_payload`, `test_verify_rejects_empty_object`, `test_verify_ignores_http_headers_completely` — User can no longer trick verification by sending X-Signature., `test_verify_is_case_insensitive_for_hex_sign`, `test_verify_handles_unicode_values_in_payload`, `test_verify_handles_extra_unknown_fields` — If MulenPay adds new fields, formula should still work — SDK iterates all values., `test_route_verifies_callbacks_through_provider_api`, `test_route_returns_401_on_invalid_sign`, `test_route_returns_401_when_sign_missing_from_body`, `test_route_returns_401_for_json_that_is_not_an_object` — Вебхук открыт наружу: тело вида ``5`` или ``null`` роняло роут TypeError'ом, `test_callback_for_a_paid_payment_does_not_call_the_provider` — Id платежей идут подряд, а путь без sign не требует секрета: без этой проверки, `test_signed_callback_uses_authenticated_identity_amount_and_status`
+- `tests/webserver/test_multipart_charset_ignored.py` — Python-модуль
+  Классы: нет
+  Функции: `test_multipart_fields_are_utf8_whatever_charset_the_client_names`
 - `tests/webserver/test_pal24_error_privacy.py` — Python-модуль
   Классы: нет
   Функции: `test_callback_parse_error_does_not_expose_internal_details`

@@ -35,7 +35,7 @@ dependencies = [
     'pydantic==2.13.5',
     'pydantic-settings==2.15.0',
     'uvicorn==0.54.0',
-    'starlette==1.7.0',
+    'starlette==1.11.2',
     'attrs==26.1.0',
     'pillow==13.0.0',
     'nh3==0.3.7',
