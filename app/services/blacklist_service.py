@@ -12,6 +12,7 @@ import aiohttp
 import structlog
 
 from app.config import settings
+from app.services.blacklist_hit_notifier import report_blacklist_hit
 
 
 logger = structlog.get_logger(__name__)
@@ -183,6 +184,7 @@ class BlacklistService:
         for bl_id, bl_username, bl_reason in self.blacklist_data:
             if bl_id == telegram_id:
                 logger.info('Пользователь найден в черном списке по ID', telegram_id=telegram_id, bl_reason=bl_reason)
+                report_blacklist_hit(telegram_id, username, bl_reason)
                 self._check_cache[telegram_id] = (True, bl_reason, now)
                 return True, bl_reason
 
@@ -197,6 +199,7 @@ class BlacklistService:
                         telegram_id=telegram_id,
                         bl_reason=bl_reason,
                     )
+                    report_blacklist_hit(telegram_id, username, bl_reason)
                     self._check_cache[telegram_id] = (True, bl_reason, now)
                     return True, bl_reason
 

@@ -1513,6 +1513,9 @@
 - `app/services/ban_notification_service.py` — Python-модуль
   Классы: `BanNotificationService` (9 методов)
   Функции: `get_delete_keyboard` — Клавиатура с кнопкой удаления уведомления
+- `app/services/blacklist_hit_notifier.py` — Python-модуль
+  Классы: нет
+  Функции: `report_blacklist_hit` — Отправляет сообщение в фоне: отказ не должен ждать Telegram и базу., `describe_user` — Кем человек приходится нам: платил ли, есть ли сейчас подписка.
 - `app/services/blacklist_service.py` — Python-модуль
   Классы: `BlacklistService` (12 методов)
   Функции: нет
@@ -5387,6 +5390,9 @@
 - `tests/services/test_ban_notification_global_switch.py` — Python-модуль
   Классы: нет
   Функции: `service`, `test_typed_ban_is_silent_when_notifications_are_off`, `test_typed_ban_is_delivered_when_notifications_are_on` — Обратная сторона: рубильник не должен глушить включённые уведомления., `test_switch_is_checked_before_touching_the_database` — Выход обязан быть до поиска пользователя, как у соседних методов., `test_every_send_method_respects_the_switch` — Ни один способ уведомить пользователя не должен обходить рубильник.
+- `tests/services/test_blacklist_hit_notifier.py` — Python-модуль
+  Классы: нет
+  Функции: `chat` — Админ-чат: sent — что дошло, up — доступен ли Telegram, user — кого нашли в базе., `blacklist`, `test_refused_person_is_reported_with_id_name_and_reason`, `test_same_person_is_reported_once_a_day`, `test_match_by_username_is_reported_too`, `test_nobody_refused_means_no_message`, `test_undelivered_message_is_sent_on_the_next_hit`, `test_database_failure_keeps_the_refusal_and_the_next_attempt`, `test_text_from_the_outside_list_cannot_add_markup`, `test_description_tells_who_the_person_is_to_us`, `test_paid_subscription_is_shown_before_a_trial`
 - `tests/services/test_bot_commands.py` — Python-модуль
   Классы: нет
   Функции: `test_private_scopes_and_admin_permissions`, `test_descriptions_and_no_unimplemented_commands`, `test_restart_revocation_and_deleted_locale`, `test_intent_persisted_before_api_and_failure_retried`, `test_failed_delete_remains_tracked`, `test_one_unreachable_admin_does_not_block_other_menus`, `test_retry_after_stops_batch_immediately`, `test_store_survives_restart_and_separates_bots`, `test_worker_reloads_runtime_settings_and_cancels`, `test_readding_admin_after_delete_journal_failure_republishes`, `test_contests_command_follows_main_menu_button`, `test_command_descriptions_use_operator_locales`, `test_builtin_override_is_not_ignored`, `test_invalid_custom_description_does_not_break_publication`, `test_stars_toggle_republishes_menus_without_restart`
