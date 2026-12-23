@@ -5,6 +5,7 @@
 
 import asyncio
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit, urlunsplit
 
@@ -12,7 +13,6 @@ import aiohttp
 import structlog
 
 from app.config import settings
-from app.services.blacklist_hit_notifier import report_blacklist_hit
 
 
 logger = structlog.get_logger(__name__)
@@ -43,6 +43,9 @@ class BlacklistService:
         # Кэш результатов проверки: {telegram_id: (is_blacklisted, reason, timestamp)}
         self._check_cache: dict[int, tuple[bool, str | None, float]] = {}
         self._cache_ttl = 300  # 5 минут
+        # Кому сообщать об отказе (telegram_id, username, reason). Подключается снаружи:
+        # сервис импортирует кабинет, и прямой импорт уведомлений замкнул бы кольцо.
+        self.on_hit: Callable[[int, str | None, str | None], None] | None = None
 
     def is_blacklist_check_enabled(self) -> bool:
         """Проверяет, включена ли проверка черного списка"""
@@ -147,6 +150,10 @@ class BlacklistService:
                 logger.error('Ошибка при обновлении черного списка', error=e)
                 return False
 
+    def _report_hit(self, telegram_id: int, username: str | None, reason: str | None) -> None:
+        if self.on_hit is not None:
+            self.on_hit(telegram_id, username, reason)
+
     async def is_user_blacklisted(self, telegram_id: int, username: str | None = None) -> tuple[bool, str | None]:
         """
         Проверяет, находится ли пользователь в черном списке
@@ -184,7 +191,7 @@ class BlacklistService:
         for bl_id, bl_username, bl_reason in self.blacklist_data:
             if bl_id == telegram_id:
                 logger.info('Пользователь найден в черном списке по ID', telegram_id=telegram_id, bl_reason=bl_reason)
-                report_blacklist_hit(telegram_id, username, bl_reason)
+                self._report_hit(telegram_id, username, bl_reason)
                 self._check_cache[telegram_id] = (True, bl_reason, now)
                 return True, bl_reason
 
@@ -199,7 +206,7 @@ class BlacklistService:
                         telegram_id=telegram_id,
                         bl_reason=bl_reason,
                     )
-                    report_blacklist_hit(telegram_id, username, bl_reason)
+                    self._report_hit(telegram_id, username, bl_reason)
                     self._check_cache[telegram_id] = (True, bl_reason, now)
                     return True, bl_reason
 

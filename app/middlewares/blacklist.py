@@ -5,6 +5,7 @@ import structlog
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, PreCheckoutQuery, TelegramObject, User as TgUser
 
+from app.services.blacklist_hit_notifier import report_blacklist_hit
 from app.services.blacklist_service import blacklist_service
 from app.utils.support_access import is_support_handler
 
@@ -13,6 +14,10 @@ logger = structlog.get_logger(__name__)
 
 
 class BlacklistMiddleware(BaseMiddleware):
+    def __init__(self) -> None:
+        # Кабинет проверяет список через тот же сервис, поэтому одной подписки хватает на оба отказа.
+        blacklist_service.on_hit = report_blacklist_hit
+
     async def __call__(
         self,
         handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],

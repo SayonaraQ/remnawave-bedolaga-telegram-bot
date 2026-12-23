@@ -8,13 +8,17 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from aiogram.types import Message
 
 from app.config import settings
+from app.middlewares import blacklist as middleware_module
 from app.services import blacklist_hit_notifier as module
 from app.services.blacklist_service import BlacklistService
 from app.utils.timezone import format_local_datetime
+from tests.services.user_reminders.test_import_cycle import _graph, _path
 
 
 class _Cache:
@@ -62,6 +66,7 @@ def blacklist(monkeypatch):
     service = BlacklistService()
     service.blacklist_data = [(111, '', 'Шаринг'), (222, '@resold', 'Перепродажа'), (900, '', 'Скам')]
     service.last_update = datetime.now(UTC)
+    service.on_hit = module.report_blacklist_hit
     return service
 
 
@@ -169,3 +174,28 @@ def test_paid_subscription_is_shown_before_a_trial():
 
     assert f'подписка до {format_local_datetime(paid.end_date, "%d.%m.%Y")}' in text
     assert 'пробный' not in text
+
+
+@pytest.mark.asyncio
+async def test_message_refused_by_the_bot_reaches_the_admin_chat(chat, blacklist, monkeypatch):
+    monkeypatch.setattr(middleware_module, 'blacklist_service', blacklist)
+    blacklist.on_hit = None  # подключает сам бот, когда ставит свою проверку
+    message = MagicMock(spec=Message, answer=AsyncMock())
+    message.from_user = SimpleNamespace(id=111, username='someone', is_bot=False)
+    handler = AsyncMock()
+
+    await middleware_module.BlacklistMiddleware()(handler, message, {})
+    await asyncio.gather(*module._tasks)
+
+    handler.assert_not_awaited()
+    assert len(chat.sent) == 1
+    assert '<code>111</code>' in chat.sent[0]
+
+
+@pytest.mark.parametrize('name', ['app.services.blacklist_service', 'app.services.blacklist_hit_notifier'])
+def test_blacklist_modules_stay_off_import_cycles(name):
+    """Проверку списка импортирует кабинет: кольцо через неё роняло бы бота на старте."""
+    graph = _graph()
+    for neighbour in sorted(graph[name]):
+        chain = _path(graph, neighbour, name)
+        assert chain is None, f'{name} -> ' + ' -> '.join(chain)
