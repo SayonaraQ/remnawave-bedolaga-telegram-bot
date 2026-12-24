@@ -21,6 +21,7 @@ def _subscription(is_trial):
         user_id=42,
         is_trial=is_trial,
         status='active',
+        start_date=datetime.now(UTC) - timedelta(days=3),
         end_date=datetime.now(UTC) - timedelta(minutes=1),
         tariff=None,
         grace_candidate_reason=None,

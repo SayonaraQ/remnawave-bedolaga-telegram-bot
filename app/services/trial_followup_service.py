@@ -60,6 +60,9 @@ BONUS_ACTIVATED = 'trial_bonus_activated'
 WHY_ANSWER = 'trial_why_answer'
 
 BONUS_DAYS = 3
+# Триал бывает и бесплатной подпиской, которую владелец продлил вручную на месяцы или
+# годы. «Пробный период закончился» — не про неё, ей остаётся обычное уведомление.
+MAX_TRIAL_LENGTH = timedelta(days=10)
 TRIED_MB = 50
 DISCOUNT_PERCENT = 20
 DISCOUNT_HOURS = 72
@@ -147,9 +150,17 @@ def resolve_step(slot: str, state: TrialState, usage: TrialUsage) -> str | None:
     return slot
 
 
+def is_short_trial(subscription: Subscription | None) -> bool:
+    return bool(
+        subscription is not None
+        and subscription.is_trial
+        and subscription.end_date - subscription.start_date <= MAX_TRIAL_LENGTH
+    )
+
+
 def takes_over_expiry_notice(subscription: Subscription | None) -> bool:
     """Триалу вместо общего «Подписка истекла» пишет эта цепочка."""
-    return bool(settings.TRIAL_FOLLOWUP_ENABLED and subscription is not None and subscription.is_trial)
+    return bool(settings.TRIAL_FOLLOWUP_ENABLED and is_short_trial(subscription))
 
 
 def _day_and_time(moment: datetime, language: str | None) -> dict[str, str]:
@@ -192,8 +203,7 @@ def build_state(subscription: Subscription, events: list[SubscriptionEvent]) -> 
 
 def _may_receive(user: User, subscription: Subscription | None) -> bool:
     return bool(
-        subscription is not None
-        and subscription.is_trial
+        is_short_trial(subscription)
         and subscription.status != SubscriptionStatus.DISABLED.value
         and user.status == UserStatus.ACTIVE.value
         and not user.has_had_paid_subscription
@@ -223,6 +233,8 @@ async def grant_trial_bonus(db: AsyncSession, user_id: int) -> tuple[str, Subscr
         commit=False,
     )
     subscription.traffic_used_gb = 0.0
+    # Отсчёт заново: у пришедшего через полгода триал иначе «длился» бы полгода.
+    subscription.start_date = datetime.now(UTC)
     await extend_subscription(db, subscription, BONUS_DAYS)  # коммитит вместе с отметкой
 
     synced = await SubscriptionService().update_remnawave_user(

@@ -2004,7 +2004,7 @@
   Функции: `paid_trial_renewal_terms`
 - `app/services/trial_followup_service.py` — Python-модуль
   Классы: `TrialState`, `TrialUsage`, `TrialFollowupService` (7 методов)
-  Функции: `in_send_window`, `due_slot` — Какой шаг подошёл по времени. Решают ли его данные панели — см. ``resolve_step``., `resolve_step`, `takes_over_expiry_notice` — Триалу вместо общего «Подписка истекла» пишет эта цепочка., `build_state` — Сообщения считаются за текущий триал, 3 дня — за всю жизнь аккаунта., `grant_trial_bonus` — Дать 3 дня. Один раз на человека, только тем, кому их предложили., `support_button`, `connect_button`, `build_message`, `bonus_button`, `bonus_ok_text`, `bonus_email_text`, `send_followup_email` — То же сообщение письмом: у аккаунтов без Telegram кнопок бота нет, ведём в кабинет.
+  Функции: `in_send_window`, `due_slot` — Какой шаг подошёл по времени. Решают ли его данные панели — см. ``resolve_step``., `resolve_step`, `is_short_trial`, `takes_over_expiry_notice` — Триалу вместо общего «Подписка истекла» пишет эта цепочка., `build_state` — Сообщения считаются за текущий триал, 3 дня — за всю жизнь аккаунта., `grant_trial_bonus` — Дать 3 дня. Один раз на человека, только тем, кому их предложили., `support_button`, `connect_button`, `build_message`, `bonus_button`, `bonus_ok_text`, `bonus_email_text`, `send_followup_email` — То же сообщение письмом: у аккаунтов без Telegram кнопок бота нет, ведём в кабинет.
 - `app/services/tribute_service.py` — Python-модуль
   Классы: `TributeService` (14 методов)
   Функции: нет
@@ -6187,10 +6187,10 @@
   Функции: `test_actual_traffic_notice_localizes_without_changing_threshold_or_cooldown`, `test_actual_queue_notification_language_and_existing_cooldown`
 - `tests/services/test_trial_followup.py` — Python-модуль
   Классы: нет
-  Функции: `moscow_time`, `test_due_slot_by_time`, `test_old_trials_get_nothing_when_the_feature_is_switched_on` — Включение не должно разослать сообщения тем, кто закончил до него., `test_discount_only_for_those_who_used_the_trial`, `test_after_bonus_days_no_hints_and_a_final_message`, `test_panel_data_decides`, `test_messages_count_per_trial_but_bonus_counts_for_life`, `test_send_window_is_moscow_daytime`, `test_only_trials_lose_the_generic_expiry_notice`, `test_texts_exist_in_russian_and_never_say_vpn`
+  Функции: `moscow_time`, `test_due_slot_by_time`, `test_old_trials_get_nothing_when_the_feature_is_switched_on` — Включение не должно разослать сообщения тем, кто закончил до него., `test_discount_only_for_those_who_used_the_trial`, `test_after_bonus_days_no_hints_and_a_final_message`, `test_panel_data_decides`, `test_messages_count_per_trial_but_bonus_counts_for_life`, `test_send_window_is_moscow_daytime`, `test_only_trials_lose_the_generic_expiry_notice`, `test_long_free_subscription_keeps_the_generic_notice`, `test_texts_exist_in_russian_and_never_say_vpn`
 - `tests/services/test_trial_followup_postgres.py` — Python-модуль
   Классы: нет
-  Функции: `maker`, `moscow_time`, `panel`, `test_two_presses_at_once_give_three_days_once`, `test_bonus_is_refused`, `test_panel_failure_goes_to_the_retry_queue`, `test_not_tried_gets_the_bonus_offer_once`, `test_active_user_gets_end_then_discount`, `test_discount_shows_real_prices`, `test_nobody_else_is_written_to`, `test_silent_panel_means_no_message_and_no_mark`, `test_night_and_disabled_flag_send_nothing`, `test_blocked_bot_is_not_retried_but_network_error_is`, `test_email_account_gets_days_together_with_the_letter`
+  Функции: `maker`, `moscow_time`, `panel`, `test_two_presses_at_once_give_three_days_once`, `test_bonus_is_refused`, `test_panel_failure_goes_to_the_retry_queue`, `test_not_tried_gets_the_bonus_offer_once`, `test_active_user_gets_end_then_discount`, `test_discount_shows_real_prices`, `test_nobody_else_is_written_to`, `test_old_trial_user_comes_back_for_three_days` — Триал полгода назад, 3 дня предложены рассылкой: включил, дни прошли, получил финал., `test_silent_panel_means_no_message_and_no_mark`, `test_night_and_disabled_flag_send_nothing`, `test_blocked_bot_is_not_retried_but_network_error_is`, `test_email_account_gets_days_together_with_the_letter`
 - `tests/services/test_trial_followup_wiring.py` — Python-модуль
   Классы: нет
   Функции: `test_monitoring_expiry_notice`, `test_panel_event_expiry_notice`, `test_cycle_step_runs_only_when_enabled_and_never_raises`

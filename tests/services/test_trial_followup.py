@@ -117,7 +117,14 @@ def test_send_window_is_moscow_daytime(hour_utc, expected):
 )
 def test_only_trials_lose_the_generic_expiry_notice(monkeypatch, enabled, trial, expected):
     monkeypatch.setattr(settings, 'TRIAL_FOLLOWUP_ENABLED', enabled)
-    assert tf.takes_over_expiry_notice(SimpleNamespace(is_trial=trial)) is expected
+    subscription = SimpleNamespace(is_trial=trial, start_date=START, end_date=END)
+    assert tf.takes_over_expiry_notice(subscription) is expected
+
+
+def test_long_free_subscription_keeps_the_generic_notice(monkeypatch):
+    monkeypatch.setattr(settings, 'TRIAL_FOLLOWUP_ENABLED', True)
+    gifted = SimpleNamespace(is_trial=True, start_date=START, end_date=START + timedelta(days=90))
+    assert tf.takes_over_expiry_notice(gifted) is False
 
 
 def test_texts_exist_in_russian_and_never_say_vpn():

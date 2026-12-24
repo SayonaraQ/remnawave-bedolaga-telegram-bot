@@ -198,14 +198,32 @@ async def test_discount_shows_real_prices(maker):
         {'sub': {'status': 'disabled'}},
         {'sub': {'is_trial': False}},
         {'user': {'telegram_id': None, 'email': 'a@example.com', 'email_verified': False}},
+        {'sub': {'start_date': NOW - timedelta(days=90)}},
     ],
-    ids=['paid', 'blocked', 'disabled', 'bought', 'unverified_email'],
+    ids=['paid', 'blocked', 'disabled', 'bought', 'unverified_email', 'gifted_for_months'],
 )
 async def test_nobody_else_is_written_to(maker, person):
     await _person(maker, **person)
     send = AsyncMock()
     assert await _service(maker, tf.TrialUsage(False, 0), send).run(NOW) == {}
     send.assert_not_awaited()
+
+
+async def test_old_trial_user_comes_back_for_three_days(maker, panel):
+    """Триал полгода назад, 3 дня предложены рассылкой: включил, дни прошли, получил финал."""
+    user_id = await _person(maker, ended=timedelta(days=160), events=OFFERED)
+    async with maker() as db:
+        code, subscription = await tf.grant_trial_bonus(db, user_id)
+    assert code == tf.GRANT_OK
+    assert subscription.end_date - subscription.start_date == pytest.approx(
+        timedelta(days=3), abs=timedelta(seconds=30)
+    )
+
+    async with maker() as db:  # три дня прошли час назад
+        row = await db.get(Subscription, subscription.id)
+        row.status, row.start_date, row.end_date = 'expired', NOW - timedelta(days=3, hours=1), NOW - timedelta(hours=1)
+        await db.commit()
+    assert await _service(maker, tf.TrialUsage(True, 700)).run(NOW) == {tf.END: 1}
 
 
 async def test_silent_panel_means_no_message_and_no_mark(maker):
