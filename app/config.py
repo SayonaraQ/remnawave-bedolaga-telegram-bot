@@ -469,6 +469,15 @@ class Settings(BaseSettings):
     REFERRAL_RECURRING_COMMISSION_TIERS: str = ''  # Формат: "0:10,10:15,50:20,100:25"
     REFERRAL_MAX_COMMISSION_PAYMENTS: int = 0  # Макс. кол-во платежей реферала с комиссией (0 = без лимита)
 
+    # Форк: временная акция «приглашения» (app/services/referral_promo_service.py). Дата
+    # последнего дня (2027-01-10) включает её, после срока обычные условия возвращаются сами.
+    # Ноль в проценте или бонусе — эту часть условий акция не меняет.
+    REFERRAL_PROMO_UNTIL: str = ''
+    REFERRAL_PROMO_COMMISSION_PERCENT: int = 0
+    REFERRAL_PROMO_BONUS_KOPEKS: int = 0
+    # Сколько дней после акции ещё платить её бонусы за первую оплату: у друга сначала триал.
+    REFERRAL_PROMO_BONUS_GRACE_DAYS: int = 7
+
     REFERRAL_PROGRAM_ENABLED: bool = True
     REFERRAL_NOTIFICATIONS_ENABLED: bool = True
 

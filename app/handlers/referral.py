@@ -16,6 +16,7 @@ from app.database.models import User
 from app.keyboards.inline import get_referral_keyboard
 from app.keyboards.withdrawal import get_withdrawal_request_keyboard
 from app.localization.texts import get_texts
+from app.services import referral_promo_service
 from app.services.admin_notification_service import AdminNotificationService, NotificationCategory
 from app.services.referral_reward_service import format_reward_total
 from app.services.referral_withdrawal_service import referral_withdrawal_service
@@ -180,7 +181,9 @@ async def show_referral_info(callback: types.CallbackQuery, db_user: User, db: A
                 max_payments=settings.REFERRAL_MAX_COMMISSION_PAYMENTS,
             )
         else:
-            commission_line = texts.t(
+            commission_line = referral_promo_service.commission_line(
+                texts, db_user, key='REFERRAL_PROMO_COMMISSION_LINE'
+            ) or texts.t(
                 'REFERRAL_REWARD_COMMISSION',
                 '• Комиссия с каждого пополнения реферала: <b>{percent}%</b>',
             ).format(percent=get_effective_referral_commission_percent(db_user))

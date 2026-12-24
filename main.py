@@ -41,6 +41,7 @@ from app.services.payment_verification_service import (
 )
 from app.services.reachability.service import reachability_service
 from app.services.referral_contest_service import referral_contest_service
+from app.services.referral_promo_service import run_referral_promo
 from app.services.remnawave_sync_service import remnawave_sync_service
 from app.services.reporting_service import reporting_service
 from app.services.riopay_service import riopay_service
@@ -205,6 +206,7 @@ async def main():
     maintenance_task = None
     version_check_task = None
     device_names_task = None
+    referral_promo_task = None
     traffic_monitoring_task = None
     daily_subscription_task = None
     polling_task = None
@@ -816,6 +818,9 @@ async def main():
         # раз в сутки проверяет data/device_names.json.gz и перекачивает его раз в месяц.
         device_names_task = asyncio.create_task(run_device_names_refresh())
 
+        # Временные условия приглашений: включаются и выключаются датой из настроек.
+        referral_promo_task = asyncio.create_task(run_referral_promo())
+
         async with timeline.stage(
             'Запуск polling',
             '🤖',
@@ -1047,6 +1052,8 @@ async def main():
 
         if device_names_task and not device_names_task.done():
             device_names_task.cancel()
+        if referral_promo_task and not referral_promo_task.done():
+            referral_promo_task.cancel()
         if version_check_task and not version_check_task.done():
             logger.info('ℹ️ Остановка сервиса проверки версий...')
             version_check_task.cancel()

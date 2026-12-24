@@ -12,6 +12,7 @@ from app.database.crud.referral import create_referral_earning, get_commission_p
 from app.database.crud.user import add_user_balance, get_user_by_id
 from app.database.models import ReferralEarning, TransactionType, User
 from app.localization.texts import Texts, get_texts
+from app.services import referral_promo_service
 from app.services.notification_delivery_service import (
     NotificationType,
     notification_delivery_service,
@@ -838,7 +839,7 @@ async def process_referral_registration(db: AsyncSession, new_user_id: int, refe
             else:
                 inviter_notification += texts.t('REFERRAL_GIFT_UI_020', 'вы получите уведомление.\n\n')
             if commission_percent > 0:
-                inviter_notification += texts.t(
+                inviter_notification += referral_promo_service.commission_line(texts, referrer) or texts.t(
                     'REFERRAL_GIFT_UI_013',
                     '📈 С каждого последующего пополнения вы будете получать {value1}% комиссии.',
                 ).format(value1=commission_percent)
@@ -1238,11 +1239,16 @@ async def process_referral_topup(db: AsyncSession, user_id: int, topup_amount_ko
                             value3=settings.format_price(inviter_bonus),
                             value4=bonus_breakdown,
                         )
-                        if commission_percent > 0:
+                        # Процент с первой оплаты бывает выше обычного — обещаем тот, что пойдёт дальше.
+                        next_percent = get_effective_referral_commission_percent(referrer)
+                        promo_line = referral_promo_service.commission_line(texts, referrer)
+                        if promo_line:
+                            inviter_bonus_notification += f'\n\n{promo_line}'
+                        elif next_percent > 0:
                             inviter_bonus_notification += texts.t(
                                 'REFERRAL_GIFT_UI_027',
                                 '\n\n📈 Теперь с каждого его пополнения вы будете получать {value1}% комиссии.',
-                            ).format(value1=commission_percent)
+                            ).format(value1=next_percent)
                         await send_referral_notification(
                             bot,
                             referrer.telegram_id,

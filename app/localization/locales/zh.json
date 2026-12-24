@@ -1326,6 +1326,8 @@
   "REFERRAL_RECENT_EARNINGS_HEADER": "💰<b>最近收入：</b>",
   "REFERRAL_RECENT_EARNINGS_ITEM": "•{reason}:<b>{amount}</b>(来自{referral_name})",
   "REFERRAL_REWARDS_HEADER": "🎁<b>奖励如何运作：</b>",
+  "REFERRAL_PROMO_COMMISSION_LINE": "• 好友每次充值佣金：<b>{percent}%</b>，截至 {date}（含），之后 {usual}%",
+  "REFERRAL_PROMO_COMMISSION_NEXT": "📈 截至 {date}（含），好友每次充值您可获得 {percent}%，之后为 {usual}%。",
   "REFERRAL_REWARD_COMMISSION": "•每次推荐充值的佣金：<b>{percent}%</b>",
   "REFERRAL_REWARD_COMMISSION_LIMITED": "•前{max_payments}次推荐充值的佣金：<b>{percent}%</b>",
   "REFERRAL_REWARD_INVITER": "•推荐首次充值时您将获得：<b>{bonus}</b>",

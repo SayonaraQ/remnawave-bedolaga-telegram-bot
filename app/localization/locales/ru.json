@@ -1519,6 +1519,8 @@
   "REFERRAL_RECENT_EARNINGS_HEADER": "💰 <b>Последние начисления:</b>",
   "REFERRAL_RECENT_EARNINGS_ITEM": "• {reason}: <b>{amount}</b> от {referral_name}",
   "REFERRAL_REWARDS_HEADER": "🎁 <b>Как работают награды:</b>",
+  "REFERRAL_PROMO_COMMISSION_LINE": "• Комиссия с каждого пополнения реферала: <b>{percent}%</b> до {date} включительно, потом {usual}%",
+  "REFERRAL_PROMO_COMMISSION_NEXT": "📈 До {date} включительно вы получаете {percent}% с каждого его пополнения, потом {usual}%.",
   "REFERRAL_REWARD_COMMISSION": "• Комиссия с каждого пополнения реферала: <b>{percent}%</b>",
   "REFERRAL_REWARD_COMMISSION_LIMITED": "• Комиссия с первых {max_payments} пополнений реферала: <b>{percent}%</b>",
   "REFERRAL_REWARD_INVITER": "• Вы получаете при первом пополнении реферала: <b>{bonus}</b>",

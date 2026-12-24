@@ -1,6 +1,6 @@
 """Referral program schemas for cabinet."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel
 
@@ -148,6 +148,8 @@ class ReferralTermsResponse(BaseModel):
     inviter_bonus_rubles: float
     max_commission_payments: int = 0
     partner_section_visible: bool = True
+    # Последний день временной акции (форк), пока она открыта.
+    promo_until: date | None = None
     # Под многоуровневой схемой поля выше ничем не управляют: начисления идут по
     # таблице уровней. Публиковать их как «условия программы» значило бы обещать
     # пользователю то, чего бот не платит.

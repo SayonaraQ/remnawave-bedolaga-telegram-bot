@@ -1393,6 +1393,8 @@
   "REFERRAL_RECENT_EARNINGS_HEADER": "💰 <b>Latest rewards:</b>",
   "REFERRAL_RECENT_EARNINGS_ITEM": "• {reason}: <b>{amount}</b> from {referral_name}",
   "REFERRAL_REWARDS_HEADER": "🎁 <b>How rewards work:</b>",
+  "REFERRAL_PROMO_COMMISSION_LINE": "• Commission on every referral top-up: <b>{percent}%</b> through {date}, then {usual}%",
+  "REFERRAL_PROMO_COMMISSION_NEXT": "📈 Through {date} you earn {percent}% of every top-up they make, then {usual}%.",
   "REFERRAL_REWARD_COMMISSION": "• Commission from each referral top-up: <b>{percent}%</b>",
   "REFERRAL_REWARD_COMMISSION_LIMITED": "• Commission from the first {max_payments} referral top-ups: <b>{percent}%</b>",
   "REFERRAL_REWARD_INVITER": "• You receive on the referral's first top-up: <b>{bonus}</b>",
