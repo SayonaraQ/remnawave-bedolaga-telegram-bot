@@ -1263,6 +1263,12 @@ class RemnaWaveWebhookService:
             source='webhook',
         )
 
+        from app.services.trial_followup_service import takes_over_expiry_notice
+
+        if takes_over_expiry_notice(subscription):
+            logger.info('Webhook user.expired: триалу пишет своя цепочка', subscription_id=subscription.id)
+            return
+
         await self._notify_user(
             user,
             'WEBHOOK_SUB_EXPIRED',

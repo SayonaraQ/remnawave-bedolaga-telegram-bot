@@ -377,6 +377,10 @@ class Settings(BaseSettings):
     FIRST_RENEWAL_DISCOUNT_ENABLED: bool = False
     FIRST_RENEWAL_DISCOUNT_PERCENT: int = 20
     FIRST_RENEWAL_DISCOUNT_DAYS_BEFORE: int = 3
+    # Форк: сообщения триала (app/services/trial_followup_service.py) — подсказки не
+    # подключившимся, одноразовые 3 дня, приглашение и скидка после триала. Для триала
+    # заменяют общее «Подписка истекла». По умолчанию выключено.
+    TRIAL_FOLLOWUP_ENABLED: bool = False
 
     SERVER_STATUS_MODE: str = 'disabled'
     SERVER_STATUS_EXTERNAL_URL: str | None = None

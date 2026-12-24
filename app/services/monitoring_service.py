@@ -79,6 +79,7 @@ from app.services.panel_sync import (
 )
 from app.services.promo_offer_service import promo_offer_service
 from app.services.subscription_service import SubscriptionService
+from app.services.trial_followup_service import TrialFollowupService, takes_over_expiry_notice
 from app.utils.cache import cache
 from app.utils.formatters import format_username_link
 from app.utils.message_patch import caption_exceeds_telegram_limit
@@ -475,6 +476,8 @@ class MonitoringService:
                 await db.commit()
                 await self._check_trial_channel_subscriptions(db)
                 await self._check_expired_subscription_followups(db)
+                await db.commit()  # цепочка триала ходит в панель своими сессиями
+                await self._run_trial_followup()
                 await self._check_traffic_warnings(db)
                 await self._check_low_balance_alerts(db)
                 await self._retry_stuck_guest_purchases(db)
@@ -681,6 +684,7 @@ class MonitoringService:
             skip_notify = (
                 not NotificationSettingsService.are_notifications_globally_enabled()
                 or not is_subscription_expiry_enabled(user)
+                or takes_over_expiry_notice(subscription)
             )
             if settings.is_multi_tariff_enabled():
                 other_active = await db.execute(
@@ -1721,6 +1725,21 @@ class MonitoringService:
                 f'Скидка {percent}% на первое продление: {sent}',
                 {'sent': sent, 'percent': percent},
             )
+
+    async def _run_trial_followup(self) -> None:
+        """Сообщения триала (форк). Сбой цепочки не должен ронять цикл мониторинга."""
+        if not settings.TRIAL_FOLLOWUP_ENABLED or not self.bot:
+            return
+
+        async def send(user: User, text: str, keyboard) -> None:
+            await self._send_message_with_logo(
+                chat_id=user.telegram_id, text=text, parse_mode='HTML', reply_markup=keyboard, user=user
+            )
+
+        try:
+            await TrialFollowupService(send).run()
+        except Exception as error:
+            logger.error('Цепочка триала: проход не выполнен', error=error)
 
     async def _get_expiring_paid_subscriptions(self, db: AsyncSession, days_before: int) -> list[Subscription]:
         current_time = datetime.now(UTC)

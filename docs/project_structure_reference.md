@@ -1316,6 +1316,9 @@
 - `app/handlers/subscription/traffic.py` — Python-модуль
   Классы: нет
   Функции: `handle_add_traffic`, `handle_reset_traffic`, `confirm_reset_traffic`, `refresh_traffic_config`, `get_traffic_packages_info`, `select_traffic`, `add_traffic`, `handle_no_traffic_packages`, `handle_switch_traffic`, `confirm_switch_traffic`, `execute_switch_traffic`
+- `app/handlers/subscription/trial_followup.py` — Python-модуль
+  Классы: нет
+  Функции: `activate_trial_bonus`, `answer_trial_why`, `register_trial_followup_handlers`
 
 ### app/keyboards
 
@@ -1682,7 +1685,7 @@
   Классы: нет
   Функции: нет
 - `app/services/monitoring_service.py` — Python-модуль
-  Классы: `AutopayFailState` (2 методов), `MonitoringService` (57 методов)
+  Классы: `AutopayFailState` (2 методов), `MonitoringService` (58 методов)
   Функции: `decide_autopay_fail_notification` — Decide whether/what to send on a failed-autopay tick., `apply_autopay_fail_notification` — Mutate state to record that a notification with `reason` was just sent.
 - `app/services/mulenpay_service.py` — Python-модуль
   Классы: `MulenPayService` (10 методов)
@@ -1999,6 +2002,9 @@
 - `app/services/trial_conversion_service.py` — Python-модуль
   Классы: нет
   Функции: `paid_trial_renewal_terms`
+- `app/services/trial_followup_service.py` — Python-модуль
+  Классы: `TrialState`, `TrialUsage`, `TrialFollowupService` (7 методов)
+  Функции: `in_send_window`, `due_slot` — Какой шаг подошёл по времени. Решают ли его данные панели — см. ``resolve_step``., `resolve_step`, `takes_over_expiry_notice` — Триалу вместо общего «Подписка истекла» пишет эта цепочка., `build_state` — Сообщения считаются за текущий триал, 3 дня — за всю жизнь аккаунта., `grant_trial_bonus` — Дать 3 дня. Один раз на человека, только тем, кому их предложили., `support_button`, `connect_button`, `build_message`, `bonus_button`, `bonus_ok_text`, `bonus_email_text`, `send_followup_email` — То же сообщение письмом: у аккаунтов без Telegram кнопок бота нет, ведём в кабинет.
 - `app/services/tribute_service.py` — Python-модуль
   Классы: `TributeService` (14 методов)
   Функции: нет
@@ -5189,6 +5195,9 @@
 - `tests/handlers/test_trial_deeplink_duration.py` — Python-модуль
   Классы: нет
   Функции: `free_trial`, `activate`, `test_deeplink_trial_matches_tariff_and_cabinet_preview`, `test_deeplink_trial_duration_persisted_on_postgres`, `test_deeplink_trial_keeps_activation_gates`
+- `tests/handlers/test_trial_followup_buttons.py` — Python-модуль
+  Классы: нет
+  Функции: `moscow_time`, `test_bonus_button_confirms_with_the_new_date`, `test_bonus_button_explains_a_refusal`, `test_reason_is_recorded_and_answered`, `test_unknown_reason_is_ignored`
 - `tests/handlers/test_unlimited_device_callbacks.py` — Python-модуль
   Классы: нет
   Функции: `test_unlimited_callbacks_stop_before_pricing_or_debit`
@@ -6176,6 +6185,15 @@
 - `tests/services/test_traffic_queue_notice_localization.py` — Python-модуль
   Классы: `Session` (2 методов)
   Функции: `test_actual_traffic_notice_localizes_without_changing_threshold_or_cooldown`, `test_actual_queue_notification_language_and_existing_cooldown`
+- `tests/services/test_trial_followup.py` — Python-модуль
+  Классы: нет
+  Функции: `moscow_time`, `test_due_slot_by_time`, `test_old_trials_get_nothing_when_the_feature_is_switched_on` — Включение не должно разослать сообщения тем, кто закончил до него., `test_discount_only_for_those_who_used_the_trial`, `test_after_bonus_days_no_hints_and_a_final_message`, `test_panel_data_decides`, `test_messages_count_per_trial_but_bonus_counts_for_life`, `test_send_window_is_moscow_daytime`, `test_only_trials_lose_the_generic_expiry_notice`, `test_texts_exist_in_russian_and_never_say_vpn`
+- `tests/services/test_trial_followup_postgres.py` — Python-модуль
+  Классы: нет
+  Функции: `maker`, `moscow_time`, `panel`, `test_two_presses_at_once_give_three_days_once`, `test_bonus_is_refused`, `test_panel_failure_goes_to_the_retry_queue`, `test_not_tried_gets_the_bonus_offer_once`, `test_active_user_gets_end_then_discount`, `test_discount_shows_real_prices`, `test_nobody_else_is_written_to`, `test_silent_panel_means_no_message_and_no_mark`, `test_night_and_disabled_flag_send_nothing`, `test_blocked_bot_is_not_retried_but_network_error_is`, `test_email_account_gets_days_together_with_the_letter`
+- `tests/services/test_trial_followup_wiring.py` — Python-модуль
+  Классы: нет
+  Функции: `test_monitoring_expiry_notice`, `test_panel_event_expiry_notice`, `test_cycle_step_runs_only_when_enabled_and_never_raises`
 - `tests/services/test_trial_warning_hours.py` — Python-модуль
   Классы: нет
   Функции: `test_trial_query_uses_configured_warning_window`, `test_trial_warning_keeps_legacy_deduplication_and_retries_failed_delivery`, `test_trial_notice_does_not_claim_two_hours_when_twelve_remain`, `test_followup_query_includes_entire_configured_third_wave_day`, `test_trial_warning_uses_runtime_override_unless_env_pins_it`
