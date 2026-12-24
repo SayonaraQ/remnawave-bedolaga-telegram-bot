@@ -80,7 +80,7 @@ async def get_referral_info(
     # Get user's commission percent
     commission_percent = user.referral_commission_percent
     if commission_percent is None:
-        commission_percent = settings.REFERRAL_COMMISSION_PERCENT
+        commission_percent = referral_promo_service.commission_percent(settings.REFERRAL_COMMISSION_PERCENT)
 
     # Get withdrawn amount (approved + completed withdrawal requests)
     withdrawn_query = select(func.coalesce(func.sum(WithdrawalRequest.amount_kopeks), 0)).where(
@@ -454,15 +454,15 @@ async def get_referral_terms(
         reward_choice_money=choice_money,
         reward_choice_days=choice_days,
         is_enabled=settings.is_referral_program_enabled(),
-        commission_percent=settings.REFERRAL_COMMISSION_PERCENT,
+        commission_percent=referral_promo_service.commission_percent(settings.REFERRAL_COMMISSION_PERCENT),
         first_payment_commission_percent=settings.REFERRAL_FIRST_PAYMENT_COMMISSION_PERCENT,
         recurring_commission_tiers=settings.REFERRAL_RECURRING_COMMISSION_TIERS,
         minimum_topup_kopeks=settings.REFERRAL_MINIMUM_TOPUP_KOPEKS,
         minimum_topup_rubles=settings.REFERRAL_MINIMUM_TOPUP_KOPEKS / 100,
-        first_topup_bonus_kopeks=settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS,
-        first_topup_bonus_rubles=settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS / 100,
-        inviter_bonus_kopeks=settings.REFERRAL_INVITER_BONUS_KOPEKS,
-        inviter_bonus_rubles=settings.REFERRAL_INVITER_BONUS_KOPEKS / 100,
+        first_topup_bonus_kopeks=referral_promo_service.friend_bonus(),
+        first_topup_bonus_rubles=referral_promo_service.friend_bonus() / 100,
+        inviter_bonus_kopeks=referral_promo_service.inviter_bonus(),
+        inviter_bonus_rubles=referral_promo_service.inviter_bonus() / 100,
         max_commission_payments=settings.REFERRAL_MAX_COMMISSION_PAYMENTS,
         partner_section_visible=settings.REFERRAL_PARTNER_SECTION_VISIBLE,
         promo_until=referral_promo_service.promo_until(),

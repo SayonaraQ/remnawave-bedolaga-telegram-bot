@@ -156,20 +156,20 @@ async def show_referral_info(callback: types.CallbackQuery, db_user: User, db: A
 
         referral_text += '\n\n'
 
-    if not levels_scheme and settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS > 0:
+    if not levels_scheme and referral_promo_service.friend_bonus() > 0:
         referral_text += '\n' + texts.t(
             'REFERRAL_REWARD_NEW_USER',
             '• Новый пользователь дополнительно получает: <b>{bonus}</b> при первом пополнении от <b>{minimum}</b>',
         ).format(
-            bonus=texts.format_price(settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS),
+            bonus=texts.format_price(referral_promo_service.friend_bonus()),
             minimum=texts.format_price(settings.REFERRAL_MINIMUM_TOPUP_KOPEKS),
         )
 
-    if not levels_scheme and settings.REFERRAL_INVITER_BONUS_KOPEKS > 0:
+    if not levels_scheme and referral_promo_service.inviter_bonus() > 0:
         referral_text += '\n' + texts.t(
             'REFERRAL_REWARD_INVITER',
             '• Вы получаете при первом пополнении реферала: <b>{bonus}</b>',
-        ).format(bonus=texts.format_price(settings.REFERRAL_INVITER_BONUS_KOPEKS))
+        ).format(bonus=texts.format_price(referral_promo_service.inviter_bonus()))
 
     if not levels_scheme:
         if settings.REFERRAL_MAX_COMMISSION_PAYMENTS > 0:
@@ -664,13 +664,13 @@ async def create_invite_message(callback: types.CallbackQuery, db_user: User, db
                 'REFERRAL_INVITE_BONUS_LEVELS',
                 '💎 Твой бонус за регистрацию по ссылке: {bonus}',
             ).format(bonus=referee_bonus)
-    elif settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS > 0:
+    elif referral_promo_service.friend_bonus() > 0:
         bonus_block = '\n\n' + texts.t(
             'REFERRAL_INVITE_BONUS',
             '💎 При первом пополнении от {minimum} ты получишь {bonus} бонусом на баланс!',
         ).format(
             minimum=texts.format_price(settings.REFERRAL_MINIMUM_TOPUP_KOPEKS),
-            bonus=texts.format_price(settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS),
+            bonus=texts.format_price(referral_promo_service.friend_bonus()),
         )
 
     # Ссылки оборачиваем в <code>: при тапе по <blockquote> для копирования

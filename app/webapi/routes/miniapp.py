@@ -57,6 +57,7 @@ from app.database.models import (
     TransactionType,
     User,
 )
+from app.services import referral_promo_service
 from app.services.faq_service import FaqService
 from app.services.maintenance_service import maintenance_service
 from app.services.payment_method_config_service import get_anore_checkout_policy, get_payhot_checkout_policy
@@ -3063,8 +3064,8 @@ async def _build_referral_info(
         bot_referral_link = settings.get_bot_referral_link(referral_code)
 
     minimum_topup_kopeks = int(referral_settings.get('minimum_topup_kopeks') or 0)
-    first_topup_bonus_kopeks = int(referral_settings.get('first_topup_bonus_kopeks') or 0)
-    inviter_bonus_kopeks = int(referral_settings.get('inviter_bonus_kopeks') or 0)
+    first_topup_bonus_kopeks = referral_promo_service.friend_bonus()
+    inviter_bonus_kopeks = referral_promo_service.inviter_bonus()
     commission_percent = float(
         get_effective_referral_commission_percent(user) if user else referral_settings.get('commission_percent') or 0
     )

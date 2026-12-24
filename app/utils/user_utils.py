@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.config import settings
 from app.database.crud.referral import not_referee_directed
 from app.database.models import ReferralEarning, Subscription, SubscriptionStatus, Transaction, TransactionType, User
+from app.services import referral_promo_service
 from app.utils.formatters import format_username_link
 from app.utils.timezone import local_day_start
 
@@ -73,7 +74,7 @@ def get_effective_referral_commission_percent(user: User) -> int:
     source = 'user' if percent is not None else 'default'
 
     if percent is None:
-        percent = settings.REFERRAL_COMMISSION_PERCENT
+        percent = referral_promo_service.commission_percent(settings.REFERRAL_COMMISSION_PERCENT, user)
 
     if percent < 0 or percent > 100:
         user_id_display = (

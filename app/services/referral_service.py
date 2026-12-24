@@ -160,7 +160,8 @@ async def calculate_referral_commission_percent(
     base_percent = get_effective_referral_commission_percent(referrer)
 
     if is_first_payment:
-        return _normalize_percent(settings.REFERRAL_FIRST_PAYMENT_COMMISSION_PERCENT, base_percent)
+        usual = _normalize_percent(settings.REFERRAL_FIRST_PAYMENT_COMMISSION_PERCENT, base_percent)
+        return referral_promo_service.first_payment_percent(usual, referrer)
 
     tiers = _parse_recurring_commission_tiers(settings.REFERRAL_RECURRING_COMMISSION_TIERS)
     if not tiers:
@@ -174,6 +175,7 @@ async def calculate_referral_commission_percent(
         else:
             break
 
+    selected_percent = referral_promo_service.commission_percent(selected_percent, referrer)
     logger.debug(
         'Recurring referral commission tier selected',
         referrer_id=referrer.id,
@@ -763,18 +765,18 @@ async def process_referral_registration(db: AsyncSession, new_user_id: int, refe
                     referral_notification += referee_texts.t(
                         'REFERRAL_GIFT_UI_014', '\n\n🎁 Ваш бонус: {value1}!'
                     ).format(value1=referee_promise)
-            elif settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS > 0:
+            elif referral_promo_service.friend_bonus() > 0:
                 referee_promise = referee_texts.t(
                     'REFERRAL_GIFT_UI_015', '{value1} при первом пополнении от {value2}'
                 ).format(
-                    value1=settings.format_price(settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS),
+                    value1=settings.format_price(referral_promo_service.friend_bonus()),
                     value2=settings.format_price(settings.REFERRAL_MINIMUM_TOPUP_KOPEKS),
                 )
                 referral_notification += referee_texts.t(
                     'REFERRAL_GIFT_UI_016', '\n\n💰 При первом пополнении от {value1} вы получите бонус {value2}!'
                 ).format(
                     value1=settings.format_price(settings.REFERRAL_MINIMUM_TOPUP_KOPEKS),
-                    value2=settings.format_price(settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS),
+                    value2=settings.format_price(referral_promo_service.friend_bonus()),
                 )
             await send_referral_notification(
                 bot,
@@ -822,15 +824,15 @@ async def process_referral_registration(db: AsyncSession, new_user_id: int, refe
                 value1=html.escape(new_user.full_name),
                 value2=settings.format_price(settings.REFERRAL_MINIMUM_TOPUP_KOPEKS),
             )
-            if settings.REFERRAL_INVITER_BONUS_KOPEKS > 0 and commission_percent > 0:
+            if referral_promo_service.inviter_bonus() > 0 and commission_percent > 0:
                 inviter_notification += texts.t(
                     'REFERRAL_GIFT_UI_012', 'вы получите {value1} + {value2}% от суммы пополнения.\n\n'
                 ).format(
-                    value1=settings.format_price(settings.REFERRAL_INVITER_BONUS_KOPEKS), value2=commission_percent
+                    value1=settings.format_price(referral_promo_service.inviter_bonus()), value2=commission_percent
                 )
-            elif settings.REFERRAL_INVITER_BONUS_KOPEKS > 0:
+            elif referral_promo_service.inviter_bonus() > 0:
                 inviter_notification += texts.t('REFERRAL_GIFT_UI_017', 'вы получите {value1}.\n\n').format(
-                    value1=settings.format_price(settings.REFERRAL_INVITER_BONUS_KOPEKS)
+                    value1=settings.format_price(referral_promo_service.inviter_bonus())
                 )
             elif commission_percent > 0:
                 inviter_notification += texts.t('REFERRAL_GIFT_UI_019', 'вы получите {value1}% от суммы.\n\n').format(
@@ -1152,11 +1154,11 @@ async def process_referral_topup(db: AsyncSession, user_id: int, topup_amount_ko
             except Exception as e:
                 logger.error('Ошибка удаления записи ожидания', error=e)
 
-            if settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS > 0:
+            if referral_promo_service.friend_bonus(paying=True) > 0:
                 bonus_ok = await add_user_balance(
                     db,
                     user,
-                    settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS,
+                    referral_promo_service.friend_bonus(paying=True),
                     'Бонус за первое пополнение по реферальной программе',
                     transaction_type=TransactionType.REFERRAL_REWARD,
                     bot=bot,
@@ -1165,30 +1167,30 @@ async def process_referral_topup(db: AsyncSession, user_id: int, topup_amount_ko
                     logger.info(
                         '💰 Реферал получил бонус ₽',
                         user_id=user.id,
-                        REFERRAL_FIRST_TOPUP_BONUS_KOPEKS=settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS / 100,
+                        REFERRAL_FIRST_TOPUP_BONUS_KOPEKS=referral_promo_service.friend_bonus(paying=True) / 100,
                     )
 
                     if bot:
                         bonus_notification = referee_texts.t(
                             'REFERRAL_GIFT_UI_022',
                             '🎉 <b>Бонус получен!</b>\n\nЗа первое пополнение вы получили бонус {value1}!\n\n💎 Средства зачислены на ваш баланс.',
-                        ).format(value1=settings.format_price(settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS))
+                        ).format(value1=settings.format_price(referral_promo_service.friend_bonus(paying=True)))
                         await send_referral_notification(
                             bot,
                             user.telegram_id,
                             bonus_notification,
                             user=user,
-                            bonus_kopeks=settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS,
+                            bonus_kopeks=referral_promo_service.friend_bonus(paying=True),
                         )
                 else:
                     logger.error(
                         'Не удалось начислить бонус за первое пополнение',
                         user_id=user.id,
-                        bonus_kopeks=settings.REFERRAL_FIRST_TOPUP_BONUS_KOPEKS,
+                        bonus_kopeks=referral_promo_service.friend_bonus(paying=True),
                     )
 
             commission_amount = int(topup_amount_kopeks * commission_percent / 100)
-            inviter_bonus = settings.REFERRAL_INVITER_BONUS_KOPEKS + commission_amount
+            inviter_bonus = referral_promo_service.inviter_bonus(paying=True) + commission_amount
 
             if inviter_bonus > 0:
                 balance_ok = await add_user_balance(
@@ -1217,10 +1219,10 @@ async def process_referral_topup(db: AsyncSession, user_id: int, topup_amount_ko
 
                     if bot:
                         bonus_parts = []
-                        if settings.REFERRAL_INVITER_BONUS_KOPEKS > 0:
+                        if referral_promo_service.inviter_bonus(paying=True) > 0:
                             bonus_parts.append(
                                 texts.t('REFERRAL_GIFT_UI_028', 'фикс. бонус {value1}').format(
-                                    value1=settings.format_price(settings.REFERRAL_INVITER_BONUS_KOPEKS)
+                                    value1=settings.format_price(referral_promo_service.inviter_bonus(paying=True))
                                 )
                             )
                         if commission_amount > 0:
