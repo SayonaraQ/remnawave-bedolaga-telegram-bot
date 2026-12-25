@@ -478,6 +478,13 @@ class Settings(BaseSettings):
     # Сколько дней после акции ещё платить её бонусы за первую оплату: у друга сначала триал.
     REFERRAL_PROMO_BONUS_GRACE_DAYS: int = 7
 
+    # Форк: промокод из снеговика в кабинете (app/services/snowman_promo_service.py). Дата
+    # последнего дня (2027-01-10) включает розыгрыш, она же — последний день скидки.
+    SNOWMAN_PROMO_UNTIL: str = ''
+    SNOWMAN_PROMO_CHANCE_PERCENT: int = 5
+    SNOWMAN_PROMO_COOLDOWN_HOURS: int = 6
+    SNOWMAN_PROMO_DISCOUNT_PERCENT: int = 20
+
     REFERRAL_PROGRAM_ENABLED: bool = True
     REFERRAL_NOTIFICATIONS_ENABLED: bool = True
 

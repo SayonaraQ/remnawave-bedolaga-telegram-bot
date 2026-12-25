@@ -73,6 +73,7 @@ from .promocode import router as promocode_router
 from .referral import router as referral_router
 from .reminders import router as reminders_router
 from .site_verification import router as site_verification_router
+from .snowman import router as snowman_router
 from .subscription import router as subscription_router
 from .subscription_modules.multi_tariff import router as multi_tariff_subscription_router
 from .support_ws import router as support_ws_router
@@ -133,6 +134,9 @@ router.include_router(info_pages_router)
 
 # Wheel routes
 router.include_router(wheel_router)
+
+# Prize from the snowman of the winter theme
+router.include_router(snowman_router)
 
 # Gift routes
 router.include_router(gift_router)

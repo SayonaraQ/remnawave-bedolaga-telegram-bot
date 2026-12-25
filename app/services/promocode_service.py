@@ -16,6 +16,7 @@ from app.database.crud.subscription import extend_subscription, get_subscription
 from app.database.crud.user import add_user_balance, get_user_by_id
 from app.database.crud.user_promo_group import add_user_to_promo_group, has_user_promo_group
 from app.database.models import PromoCode, PromoCodeType, PromoCodeUse, Subscription, SubscriptionStatus, User
+from app.services import snowman_promo_service
 from app.services.remnawave_service import RemnaWaveService
 from app.services.subscription_service import SubscriptionService
 
@@ -98,7 +99,8 @@ class PromoCodeService:
                 return {'success': False, 'error': 'user_not_found'}
 
             promocode = await get_promocode_by_code(db, code)
-            if not promocode:
+            # Промокод из снеговика выигран одним аккаунтом и другому не подходит.
+            if not promocode or snowman_promo_service.code_owner(promocode.code) not in (None, user_id):
                 return {'success': False, 'error': 'not_found'}
 
             if not promocode.is_valid:
@@ -553,7 +555,12 @@ class PromoCodeService:
             user.promo_offer_discount_source = f'promocode:{promocode.code}'
 
             # Устанавливаем срок действия скидки
-            if discount_hours > 0:
+            if promocode.valid_until and snowman_promo_service.code_owner(promocode.code) is not None:
+                # Скидка из снеговика кончается в один день у всех, когда бы её ни активировали.
+                user.promo_offer_discount_expires_at = promocode.valid_until
+                last_day = snowman_promo_service.last_day_of(promocode)
+                effects.append(f'💸 Получена скидка {discount_percent}% (действует до {last_day:%d.%m} включительно)')
+            elif discount_hours > 0:
                 user.promo_offer_discount_expires_at = datetime.now(UTC) + timedelta(hours=discount_hours)
                 effects.append(f'💸 Получена скидка {discount_percent}% (действует {discount_hours} ч.)')
             else:

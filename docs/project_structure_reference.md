@@ -390,6 +390,9 @@
 - `app/cabinet/routes/site_verification.py` — Python-модуль
   Классы: нет
   Функции: `get_site_verification` — Return all configured site-verification tokens.
+- `app/cabinet/routes/snowman.py` — Python-модуль
+  Классы: `SnowmanPrizeResponse`, `SnowmanResponse`
+  Функции: `get_snowman` — Можно ли получить промокод за снеговика и когда он соберётся., `smash_snowman` — Снеговик разбит: разыграть промокод.
 - `app/cabinet/routes/subscription.py` — Python-модуль
   Классы: нет
   Функции: `get_subscription`
@@ -1900,6 +1903,9 @@
 - `app/services/severpay_service.py` — Python-модуль
   Классы: `SeverPayAPIError` (1 методов), `SeverPayService` (9 методов)
   Функции: нет
+- `app/services/snowman_promo_service.py` — Python-модуль
+  Классы: `SnowmanPrize`, `SnowmanState`
+  Функции: `code_owner` — Чей это промокод из снеговика. None — промокод не отсюда., `last_day_of` — Последний день скидки: срок в базе — полночь следующего дня., `get_state`, `smash` — Снеговик разбит: один розыгрыш, следующий — когда он соберётся.
 - `app/services/start_media_service.py` — Python-модуль
   Классы: нет
   Функции: `get_start_video_file_id` — file_id видео для стартового меню либо None., `set_start_video_file_id` — Сохраняет (или очищает) file_id видео стартового меню., `reset_start_video_cache` — Сбрасывает кеш (для тестов и ручной инвалидации).
@@ -3960,6 +3966,9 @@
 - `tests/cabinet/test_settings_writes_are_committed.py` — Python-модуль
   Классы: нет
   Функции: `isolated_settings` — Настройки — глобальный объект: возвращаем значения после теста., `test_set_value_survives_a_session_without_commit` — Сама запись настройки обязана коммитить — на неё полагаются все вызовы., `test_levels_mode_route_persists` — Переключение режима из кабинета доезжает до базы., `test_chain_depth_route_persists` — Глубина цепочки — та же поверхность, тот же дефект., `test_reward_scheme_route_persists` — Схема наград — и она тоже., `test_email_type_switch_persists` — Выключатель писем по типу — четвёртое место с тем же дефектом., `test_batch_writers_commit_themselves` — Кто отказался от коммита внутри записи — обязан коммитить сам.
+- `tests/cabinet/test_snowman.py` — Python-модуль
+  Классы: `FakeCache` (3 методов), `World` (4 методов)
+  Функции: `test_empty_snowman_comes_back_after_the_cooldown`, `test_one_win_per_account`, `test_win_is_decided_by_the_chance_setting`, `test_no_prizes_without_a_date_or_after_it`, `test_last_day_is_included`, `test_active_discount_closes_the_draw_until_it_ends`, `test_no_draw_without_redis`, `test_discount_ends_with_the_promo_however_late_it_is_activated`, `test_code_does_not_fit_another_account`, `test_login_is_required`
 - `tests/cabinet/test_squad_name_validation.py` — Python-модуль
   Классы: нет
   Функции: `test_limits_match_panel_contract`, `test_helper_rejects_names_the_panel_rejects`, `test_helper_accepts_panel_valid_names`, `test_create_schemas_reject_invalid_names`, `test_update_schemas_reject_invalid_names`, `test_rename_action_rejects_invalid_names`, `test_schemas_accept_panel_valid_names`, `test_update_and_action_still_allow_omitting_name`

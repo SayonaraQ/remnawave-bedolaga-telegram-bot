@@ -537,6 +537,7 @@ class BotConfigurationService:
         'PRICE_TRAFFIC': 'TRAFFIC_PACKAGES',
         'TRAFFIC_': 'TRAFFIC',
         'REFERRAL_': 'REFERRAL',
+        'SNOWMAN_': 'CABINET',
         'USER_REMINDERS_': 'NOTIFICATIONS',
         'AUTOPAY_': 'AUTOPAY',
         'TELEGRAM_OIDC_': 'TELEGRAM_OIDC',
@@ -1234,6 +1235,29 @@ class BotConfigurationService:
             'example': '10',
             'warning': 'Слишком малый интервал может привести к частым обращениям к платёжным API.',
             'dependencies': 'PAYMENT_VERIFICATION_AUTO_CHECK_ENABLED',
+        },
+        'SNOWMAN_PROMO_UNTIL': {
+            'description': (
+                'Последний день, когда из снеговика в зимней теме кабинета может выпасть промокод. До конца '
+                'этого дня действует и сама скидка. Пусто — промокоды не выпадают. Аккаунт выигрывает один раз.'
+            ),
+            'format': 'Дата вида ГГГГ-ММ-ДД.',
+            'example': '2027-01-10',
+        },
+        'SNOWMAN_PROMO_CHANCE_PERCENT': {
+            'description': 'Вероятность, что из разбитого снеговика выпадет промокод.',
+            'format': 'Целое число от 0 до 100.',
+            'example': '5',
+        },
+        'SNOWMAN_PROMO_COOLDOWN_HOURS': {
+            'description': 'Через сколько часов разбитый снеговик соберётся и даст новую попытку.',
+            'format': 'Целое число, не меньше 1.',
+            'example': '6',
+        },
+        'SNOWMAN_PROMO_DISCOUNT_PERCENT': {
+            'description': 'Скидка в промокоде из снеговика: на одну следующую покупку, на любой срок подписки.',
+            'format': 'Целое число от 1 до 100.',
+            'example': '20',
         },
         'BASE_PROMO_GROUP_PERIOD_DISCOUNTS_ENABLED': {
             'description': ('Включает применение базовых скидок на периоды подписок в групповых промо.'),
